@@ -982,6 +982,26 @@ describe('toStrictJsonSchema', () => {
       },
     );
 
+    test.each(['allOf', 'anyOf', 'oneOf'] as const)(
+      'conservatively rejects cyclic refs nested in %s when checking nullable optional properties',
+      (keyword) => {
+        const cyclicBranch = { $ref: '#/$defs/Cyclic' };
+        const schema: JSONSchema = {
+          type: 'object',
+          $defs: {
+            Cyclic: { [keyword]: [cyclicBranch, { type: 'null' }] },
+          },
+          properties: {
+            nickname: { $ref: '#/$defs/Cyclic' },
+          },
+        };
+
+        expect(() => toStrictJsonSchema(schema)).toThrow(
+          'Schema field at `properties/nickname` uses `.optional()` without `.nullable()`',
+        );
+      },
+    );
+
     test('conservatively rejects cyclic refs when checking nullable optional properties', () => {
       const schema: JSONSchema = {
         type: 'object',
